@@ -1,0 +1,19 @@
+# --- build stage ---
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /app
+COPY go.mod ./
+COPY . .
+
+RUN CGO_ENABLED=0 GOOS=linux go build -o kv-store .
+
+# --- final stage ---
+FROM alpine:3.19
+
+WORKDIR /app
+COPY --from=builder /app/kv-store .
+
+EXPOSE 6379
+VOLUME ["/app/data"]
+
+ENTRYPOINT ["./kv-store"]
